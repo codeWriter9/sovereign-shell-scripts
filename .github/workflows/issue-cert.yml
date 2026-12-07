@@ -1,0 +1,60 @@
+name: Issue & Print X.509 Certificate
+
+on:
+  workflow_dispatch:
+    inputs:
+      common_name:
+        description: 'Common Name (CN), e.g., app.internal.local'
+        required: true
+        type: string
+      san_entries:
+        description: 'SANs (e.g., DNS:app.internal.local,IP:10.0.0.5)'
+        required: true
+        default: 'DNS:localhost,IP:127.0.0.1'
+        type: string
+      validity_days:
+        description: 'Validity in days'
+        required: true
+        default: '365'
+        type: string
+      p12_password:
+        description: 'Optional PKCS12 export password (leave blank to skip .p12)'
+        required: false
+        type: string
+
+jobs:
+  mint-certificate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Verify OpenSSL Version
+        run: openssl version
+
+      - name: Generate and Print Certificate
+        env:
+          # Optional: add CA_CRT and CA_KEY in Repo Secrets to act as a private CA
+          CA_CRT: ${{ secrets.CA_CRT }}
+          CA_KEY: ${{ secrets.CA_KEY }}
+          P12_PASS: ${{ inputs.p12_password }}
+        run: |
+          chmod +x scripts/generate_cert.sh
+          ./generate_cert.sh \
+            "${{ inputs.common_name }}" \
+            "${{ inputs.validity_days }}" \
+            "${{ inputs.san_entries }}"
+
+      - name: Render Certificate Printout in GitHub UI
+        run: |
+          echo "### Issued Certificate: \`${{ inputs.common_name }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo '```text' >> "$GITHUB_STEP_SUMMARY"
+          cat "output/${{ inputs.common_name }}_details.txt" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Certificate Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: cert-${{ inputs.common_name }}-${{ github.run_number }}
+          path: output/*
+          retention-days: 7
