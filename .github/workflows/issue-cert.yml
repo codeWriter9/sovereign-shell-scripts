@@ -4,21 +4,22 @@ on:
   workflow_dispatch:
     inputs:
       common_name:
-        description: 'Common Name (CN), e.g., app.internal.local'
+        description: "Common Name (CN), e.g., app.internal.local"
         required: true
+        default: "service-a.internal"
         type: string
       san_entries:
-        description: 'SANs (e.g., DNS:app.internal.local,IP:10.0.0.5)'
+        description: "SANs (e.g., DNS:app.internal.local,IP:10.0.0.5)"
         required: true
-        default: 'DNS:localhost,IP:127.0.0.1'
+        default: "DNS:localhost,IP:127.0.0.1"
         type: string
       validity_days:
-        description: 'Validity in days'
+        description: "Validity in days"
         required: true
-        default: '365'
+        default: "365"
         type: string
       p12_password:
-        description: 'Optional PKCS12 export password (leave blank to skip .p12)'
+        description: "Optional PKCS12 export password (leave blank to skip .p12)"
         required: false
         type: string
 
